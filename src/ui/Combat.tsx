@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { CARDS, depthDef, depthLabel, ENEMIES } from '../game/data';
+import { CARDS, depthDef, depthLabel, ENEMIES, MIMIC_DEF } from '../game/data';
 import {
   canMimic, canPlay, cardCost, cardErosionPreview, defOf, displayIntent, endTurn, enemyHitValue, mimic, mimicCost,
   mimicPreview, needsTarget, playCard, summarize, tierBounds, tierOf, TIER_NAMES,
@@ -10,6 +10,8 @@ import { Icon } from './Icons';
 import { Portrait } from './Portraits';
 import { Emblem } from './Emblem';
 import { DepthScene } from './DepthScene';
+import { ActionPose } from './ActionPose';
+import type { CardDef } from '../game/types';
 import { Rich } from './Rich';
 import { crack, flash, fly, floatText, guard, knock, lunge, pulse, shake, shot, slash, sleep, statusFx } from './fx';
 import { playSound, setMusic } from './audio';
@@ -184,6 +186,13 @@ export function Combat({ initial, introEvents, onEnd, onTick, onRetreat, hud, on
   const [hover, setHover] = useState<number | null>(null);
   const [hoverMimic, setHoverMimic] = useState(false);
   const [actor, setActor] = useState<string | null>(null);
+  const [strike, setStrike] = useState<{ def: CardDef; k: number } | null>(null);
+  const strikeT = useRef<ReturnType<typeof setTimeout>>();
+  const doStrike = (def: CardDef) => {
+    setStrike({ def, k: Date.now() });
+    clearTimeout(strikeT.current);
+    strikeT.current = setTimeout(() => setStrike(null), 620);
+  };
   const ended = useRef(false);
   const mounted = useRef(false);
   useEffect(() => {
@@ -257,6 +266,7 @@ export function Combat({ initial, introEvents, onEnd, onTick, onRetreat, hud, on
     }
     const tgt = s.enemies.find((e) => e.hp > 0);
     playSound('card');
+    doStrike(defOf(c));
     apply(playCard(s, uid, tgt ? tgt.uid : null));
     setSel(null);
   };
@@ -265,16 +275,37 @@ export function Combat({ initial, introEvents, onEnd, onTick, onRetreat, hud, on
     if (busy || e.hp <= 0) return;
     if (mimicMode) {
       if (!canMimic(s, e)) return;
+      doStrike(MIMIC_DEF);
       apply(mimic(s, e.uid));
       setMimicMode(false);
       return;
     }
     if (sel != null) {
+      const c = s.hand.find((h) => h.uid === sel);
+      if (c) doStrike(defOf(c));
       playSound('card');
       apply(playCard(s, sel, e.uid));
       setSel(null);
     }
   };
+
+  // 숫자 키 1~9: 패의 n번째 카드를 고른다 (같은 키를 다시 누르면 선택 해제)
+  useEffect(() => {
+    const k = (ev: KeyboardEvent) => {
+      if (paused || ev.repeat || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+      if (document.querySelector('.modal.drawer, .modal .box, .deckview')) return;
+      const t = ev.target as HTMLElement | null;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
+      const n = Number(ev.key);
+      if (!Number.isInteger(n) || n < 1 || n > 9) return;
+      const c = s.hand[n - 1];
+      if (!c) return;
+      ev.preventDefault();
+      clickCard(c.uid);
+    };
+    window.addEventListener('keydown', k);
+    return () => window.removeEventListener('keydown', k);
+  });
 
   const doEnd = async () => {
     if (busy) return;
@@ -421,6 +452,16 @@ export function Combat({ initial, introEvents, onEnd, onTick, onRetreat, hud, on
             );
           })}
         </div>
+
+        {(() => {
+          // 행동 자세: 낼 때 > 고른 카드 > 모사 대기 > 마우스를 올린 카드(살짝)
+          if (strike) return <ActionPose key={strike.k} def={strike.def} mode="strike" />;
+          if (busy) return null;
+          if (selCard) return <ActionPose def={defOf(selCard)} mode="ready" />;
+          if (mimicMode) return <ActionPose def={MIMIC_DEF} mode="ready" />;
+          if (hoverCard && canPlay(s, hoverCard)) return <ActionPose def={defOf(hoverCard)} mode="peek" />;
+          return null;
+        })()}
 
         <div className="fp-self">
           <div className="unit player" data-fx="player">
