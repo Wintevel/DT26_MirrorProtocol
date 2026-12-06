@@ -11,7 +11,7 @@ import { Portrait } from './Portraits';
 import { Emblem } from './Emblem';
 import { DepthScene } from './DepthScene';
 import { Rich } from './Rich';
-import { flash, fly, floatText, guard, lunge, pulse, shake, slash, sleep, statusFx } from './fx';
+import { crack, flash, fly, floatText, guard, knock, lunge, pulse, shake, shot, slash, sleep, statusFx } from './fx';
 import { playSound, setMusic } from './audio';
 
 function playFx(events: FxEvent[], s: CombatState) {
@@ -25,14 +25,28 @@ function playFx(events: FxEvent[], s: CombatState) {
           const cue = e.amt <= 0 ? 'guard' : e.to === 'player' ? 'hurt' : e.amt >= 10 ? 'heavy' : 'hit';
           playSound(cue, hitStack++ * .065);
         }
-        if (e.amt > 0) {
-          slash(e.to === 'player' ? 'pov' : e.to, e.amt >= 10, e.to === 'player');
-          floatText(e.to, `-${e.amt}`, `dmgnum ${e.to === 'player' ? 'red' : ''} ${e.amt >= 10 ? 'big' : ''}`);
-          shake(e.to, e.amt >= 10);
-          if (e.to === 'player') flash('hurt');
-          else if (e.amt >= 10) flash('hit');
+        if (e.to === 'player') {
+          if (e.amt > 0) {
+            slash('pov', e.amt >= 10, true);
+            floatText('player', `-${e.amt}`, `dmgnum red ${e.amt >= 10 ? 'big' : ''}`);
+            crack(e.amt >= 10);
+            flash('hurt');
+          }
+          if (e.blocked > 0) floatText('player', `차폐 −${e.blocked}`, 'small blk', 26);
+        } else if (e.amt > 0 || e.blocked > 0) {
+          // 1인칭: 내 손에서 빛줄기가 날아가 꽂힌 뒤 착탄
+          const to = e.to, amt = e.amt, blocked = e.blocked, big = amt >= 10, delay = Math.max(0, hitStack - 1) * 90;
+          setTimeout(() => shot(to, big), delay);
+          setTimeout(() => {
+            if (amt > 0) {
+              slash(to, big, false);
+              floatText(to, `-${amt}`, `dmgnum ${big ? 'big' : ''}`);
+              knock(to, big);
+              if (big) flash('hit');
+            } else guard(to);
+            if (blocked > 0) floatText(to, `차폐 −${blocked}`, 'small blk', 26);
+          }, delay + 120);
         }
-        if (e.blocked > 0) floatText(e.to, `차폐 −${e.blocked}`, 'small blk', 26);
         break;
       case 'block':
         if (!blockStack) {
@@ -323,7 +337,16 @@ export function Combat({ initial, introEvents, onEnd, onTick, onRetreat, hud, on
   });
 
   return (
-    <div className="combat" data-tutstep={tutStep?.id} data-depth={s.ctx.depth} data-kind={s.kind}>
+    <div
+      className={`combat ${s.player.hp <= s.player.maxHp * 0.3 ? 'critical' : ''} ${intro ? 'entering' : ''}`}
+      data-tutstep={tutStep?.id} data-depth={s.ctx.depth} data-kind={s.kind} data-tier={tier}
+      onMouseMove={(ev) => {
+        // 1인칭 시차: 마우스 쪽으로 고개를 살짝 돌린 것처럼 층마다 다르게 움직인다
+        const el = ev.currentTarget;
+        el.style.setProperty('--mx', ((ev.clientX / window.innerWidth) * 2 - 1).toFixed(3));
+        el.style.setProperty('--my', ((ev.clientY / window.innerHeight) * 2 - 1).toFixed(3));
+      }}
+    >
       <DepthScene depth={s.ctx.depth} />
       <div className="field fp">
         <div className="depth-tag">DEPTH {depthLabel(s.ctx.depth)} · {depthDef(s.ctx.depth).name}</div>
@@ -357,6 +380,7 @@ export function Combat({ initial, introEvents, onEnd, onTick, onRetreat, hud, on
 
         {/* 1인칭 시점: 나는 화면 밖(카메라)에 있고, 적이 정면 바닥 위에 선다 */}
         <div className="fp-floor" aria-hidden><i /></div>
+        <div className="fp-fog" aria-hidden />
         <div className="fp-visor" aria-hidden><i /><i /><i /><i /></div>
         <div className="fp-pov" data-fx="pov" aria-hidden />
 
@@ -383,7 +407,7 @@ export function Combat({ initial, introEvents, onEnd, onTick, onRetreat, hud, on
                   <span>{it.label}</span>
                   <span className="v"><IntentBits s={s} e={e} it={it} /></span>
                 </div>
-                <div className="figure"><Portrait kind={e.defId} squad={s.ctx.squad} size={big ? 300 : def.tier === 'minion' ? 170 : 260} bare /><i className="pedestal" /></div>
+                <div className="figure" style={{ animationDelay: `${0.25 + idx * 0.18}s` }}><Portrait kind={e.defId} squad={s.ctx.squad} size={big ? 300 : def.tier === 'minion' ? 170 : 260} bare /><i className="pedestal" /><i className="lock" aria-hidden><b /><b /><b /><b /></i></div>
                 <div className="nm">{e.name}</div>
                 <div className="sub">{e.mimicked ? '모사됨 · 위력 감소' : def.tier === 'elite' ? '정예 복제체' : def.tier === 'boss' ? '최종 보스' : def.tier === 'midboss' ? '구역 보스' : '복제체'}</div>
                 <div className="hp"><i style={{ width: `${(e.hp / e.maxHp) * 100}%` }} /></div>

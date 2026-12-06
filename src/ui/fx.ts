@@ -199,7 +199,117 @@ export function flash(kind: 'hurt' | 'hit') {
 export function lunge(key: string) {
   const el = document.querySelector(`[data-fx="${key}"]`) as HTMLElement | null;
   el?.animate(
-    [{ transform: 'translateY(0) scale(1)' }, { transform: 'translateY(-10px) scale(.96)', offset: 0.3 }, { transform: 'translateY(34px) scale(1.2)', offset: 0.55 }, { transform: 'translateY(0) scale(1)' }],
-    { duration: 520, easing: 'cubic-bezier(.4,0,.2,1)' },
+    [
+      { transform: 'translateY(0) scale(1)', filter: 'none' },
+      { transform: 'translateY(-14px) scale(.94)', filter: 'none', offset: 0.35 },
+      { transform: 'translateY(90px) scale(1.55)', filter: 'brightness(1.3) drop-shadow(0 0 24px rgba(255,74,58,.6))', offset: 0.58 },
+      { transform: 'translateY(80px) scale(1.5)', filter: 'brightness(1.1)', offset: 0.68 },
+      { transform: 'translateY(0) scale(1)', filter: 'none' },
+    ],
+    { duration: 640, easing: 'cubic-bezier(.4,0,.2,1)' },
+  );
+}
+
+// ── 1인칭 전투 연출 ─────────────────────────────
+
+/** 내 공격: 화면 아래(내 손)에서 적에게 빛줄기가 꽂히고 착탄 고리가 퍼진다 */
+export function shot(to: string, big = false) {
+  const b = rectOf(to);
+  if (!b) return;
+  const sx = window.innerWidth / 2 + (Math.random() * 160 - 80);
+  const sy = window.innerHeight - 220;
+  const ex = b.left + b.width / 2 + (Math.random() * 40 - 20);
+  const ey = b.top + b.height * 0.4;
+  const len = Math.hypot(ex - sx, ey - sy);
+  const ang = Math.atan2(ey - sy, ex - sx) * 180 / Math.PI;
+  const d = document.createElement('div');
+  d.className = `fp-shot ${big ? 'big' : ''}`;
+  d.style.left = `${sx}px`;
+  d.style.top = `${sy}px`;
+  d.style.width = `${len}px`;
+  d.style.transform = `rotate(${ang}deg)`;
+  layer().appendChild(d);
+  d.animate(
+    [{ clipPath: 'inset(0 100% 0 0)', opacity: 1 }, { clipPath: 'inset(0 0 0 0)', opacity: 1, offset: 0.45 }, { clipPath: 'inset(0 0 0 100%)', opacity: 0 }],
+    { duration: 260, easing: 'cubic-bezier(.2,.7,.3,1)' },
+  ).onfinish = () => d.remove();
+  const ring = document.createElement('div');
+  ring.className = 'fp-impact';
+  ring.style.left = `${ex}px`;
+  ring.style.top = `${ey}px`;
+  layer().appendChild(ring);
+  ring.animate(
+    [{ transform: 'translate(-50%,-50%) scale(.2)', opacity: 1 }, { transform: `translate(-50%,-50%) scale(${big ? 2.6 : 1.8})`, opacity: 0 }],
+    { duration: 420, delay: 100, easing: 'cubic-bezier(.1,.8,.3,1)', fill: 'both' },
+  ).onfinish = () => ring.remove();
+}
+
+/** 맞은 적이 뒤로 밀려났다 돌아온다 (큰 피해는 더 멀리, 잠깐 멈칫) */
+export function knock(key: string, big = false) {
+  const el = document.querySelector(`[data-fx="${key}"] .figure`) as HTMLElement | null;
+  if (!el) return;
+  const k = big ? 1 : 0.55;
+  el.animate(
+    [
+      { transform: 'translateY(0) scale(1)', filter: 'brightness(1)' },
+      { transform: `translateY(${-18 * k}px) scale(${1 - 0.14 * k})`, filter: 'brightness(3) contrast(1.4)', offset: 0.12 },
+      { transform: `translateY(${-18 * k}px) scale(${1 - 0.14 * k})`, filter: 'brightness(1.4)', offset: big ? 0.3 : 0.18 },
+      { transform: 'translateY(2px) scale(1.01)', filter: 'brightness(1)', offset: 0.75 },
+      { transform: 'translateY(0) scale(1)', filter: 'brightness(1)' },
+    ],
+    { duration: big ? 560 : 420, easing: 'cubic-bezier(.2,.8,.3,1)' },
+  );
+  // 반동: 내 시야가 앞으로 살짝 밀렸다 돌아온다
+  const field = document.querySelector('.field') as HTMLElement | null;
+  field?.animate(
+    [{ transform: 'none' }, { transform: `scale(${big ? 1.025 : 1.012}) translateY(${big ? 6 : 3}px)` }, { transform: 'none' }],
+    { duration: big ? 300 : 220, easing: 'ease-out' },
+  );
+}
+
+/** 내가 맞음: 시야 유리에 금이 가고 화면이 기울며 흔들린다 */
+export function crack(big = false) {
+  const field = document.querySelector('.field') as HTMLElement | null;
+  if (!field) return;
+  const r = field.getBoundingClientRect();
+  const cx = r.left + r.width * (0.3 + Math.random() * 0.4);
+  const cy = r.top + r.height * (0.3 + Math.random() * 0.35);
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('class', 'fp-crack');
+  svg.setAttribute('width', String(window.innerWidth));
+  svg.setAttribute('height', String(window.innerHeight));
+  const arms = big ? 9 : 6;
+  let dpath = '';
+  for (let i = 0; i < arms; i++) {
+    let a = (i / arms) * Math.PI * 2 + Math.random() * 0.5;
+    let x = cx, y = cy;
+    dpath += `M${x} ${y}`;
+    const seg = 3 + Math.floor(Math.random() * 3);
+    for (let s = 0; s < seg; s++) {
+      const l = (big ? 70 : 46) + Math.random() * 60;
+      a += Math.random() * 0.6 - 0.3;
+      x += Math.cos(a) * l; y += Math.sin(a) * l;
+      dpath += ` L${x.toFixed(1)} ${y.toFixed(1)}`;
+    }
+  }
+  const p = document.createElementNS(NS, 'path');
+  p.setAttribute('d', dpath);
+  svg.appendChild(p);
+  const c = document.createElementNS(NS, 'circle');
+  c.setAttribute('cx', String(cx)); c.setAttribute('cy', String(cy)); c.setAttribute('r', big ? '26' : '16');
+  svg.appendChild(c);
+  layer().appendChild(svg);
+  svg.animate([{ opacity: 1 }, { opacity: 1, offset: 0.5 }, { opacity: 0 }], { duration: big ? 1500 : 1100, easing: 'ease-in' }).onfinish = () => svg.remove();
+  const rot = (Math.random() < 0.5 ? -1 : 1) * (big ? 1.6 : 0.9);
+  field.animate(
+    [
+      { transform: 'none' },
+      { transform: `translate(${big ? -16 : -9}px, ${big ? 10 : 6}px) rotate(${rot}deg) scale(1.03)` },
+      { transform: `translate(${big ? 12 : 7}px, -6px) rotate(${-rot / 2}deg) scale(1.015)` },
+      { transform: 'translate(-4px, 2px) rotate(0deg)' },
+      { transform: 'none' },
+    ],
+    { duration: big ? 520 : 380, easing: 'ease-out' },
   );
 }
