@@ -1880,3 +1880,31 @@ html, body { overflow: hidden; }
 .combat .hand > .card:hover:not(:disabled), .combat .hand > .card.sel { rotate: 0deg; translate: 0 0; }
 .combat .hand { padding-bottom: 14px; }
 .combat .fp-self { bottom: 100px; }
+.float.dmgnum { font-size: 60px; }
+.float.dmgnum.big { font-size: 86px; }
+
+/* ══ 화면 규칙 (UI 개편 5단계) ══
+   런 밖(허브·심도·탐사·우위·도감) = 격자 / 런 안(맵·전투·보상·사건·정비·상점) = 심도 장면 */
+.screen.in-run { position: relative; }
+/* 보상: 카드가 주인공 */
+.deal-card .card { width: 214px; height: 304px; }
+.deal-card .card .art { height: 118px; }
+.deal-card .card .chead { min-height: 42px; }
+.deal-card .card .chead .cost { width: 36px; font-size: 23px; }
+.deal-card .card .chead .nm { font-size: 17px; }
+.deal-card .card .tx { font-size: 14px; padding: 12px 12px 6px; }
+/* 허브: 엠블럼과 메뉴를 화면 크기에 맞게 키운다 */
+.hub-emblem { width: 340px; height: 340px; }
+.hub-stage { gap: 88px; }
+.hub-right { width: 400px; gap: 22px; }
+.hub h1 { font-size: 46px; letter-spacing: .08em; }
+.hub .menu .btn { padding: 18px 22px; font-size: 17px; }
+.hub .right { font-family: var(--sans); font-size: 12.5px; }
+/* 심도: 내용 덩어리를 세로 가운데로 */
+.screen > .wrap.depth-layout { margin-top: auto; margin-bottom: auto; padding-bottom: 40px; }
+/* 탐사 선택: 카드 줄을 세로 가운데로 */
+.screen > .wrap:has(> .squad-row) { margin-top: auto; margin-bottom: auto; padding-bottom: 40px; }
+.hub h1 { font-size: 38px; letter-spacing: .06em; white-space: nowrap; }
+.card.mini { height: 180px; }
+.card.mini .art { height: 42px; }
+.card.mini .tx { font-size: 11px; line-height: 1.4; }
