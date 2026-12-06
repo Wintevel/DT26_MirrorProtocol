@@ -8,6 +8,7 @@ import { Emblem } from './Emblem';
 import { DepthScene } from './DepthScene';
 import { DEPTH_ICON, Icon, SQUAD_ICON } from './Icons';
 import { Portrait } from './Portraits';
+import { SquadEmblem } from './SquadEmblems';
 import { Rich } from './Rich';
 import { activeRelics, occupied } from '../game/relicGrid';
 import { playSound } from './audio';
@@ -268,7 +269,7 @@ export function SquadSelect({ depth, onBack, onLaunch }: { depth: number; onBack
               <div key={s.id} className={`sq ${open ? 'open' : ''} ${squad && !open ? 'dim' : ''}`}>
                 <button className="sq-face" onClick={() => { playSound(open ? 'close' : 'open'); setSquad(open ? null : s.id); }}>
                   <span className="code">{s.code}</span>
-                  <div className="sq-pt"><Portrait kind={s.id} size={150} /></div>
+                  <div className="sq-pt"><SquadEmblem squad={s.id} size={150} /></div>
                   <h4>{s.name}</h4>
                   <span className="sq-more">{open ? '접기' : '상세 보기'} <Icon name="back" size={12} style={{ transform: open ? 'none' : 'rotate(180deg)' }} /></span>
                 </button>
