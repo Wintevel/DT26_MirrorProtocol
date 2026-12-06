@@ -434,11 +434,11 @@ export function Combat({ initial, introEvents, onEnd, onTick, onRetreat, hud, on
               >
                 {e.block > 0 && <span className="blk">{e.block}</span>}
                 <div data-tut="intent" className={`intent ${atk ? 'atk' : ''} ${e.mimicked ? 'mim' : ''} ${it.kind === 'echo' ? 'echo' : ''} ${intro ? 'hide' : ''}`}>
-                  <Icon name={INTENT_ICON[it.kind]} size={15} />
+                  <Icon name={INTENT_ICON[it.kind]} size={20} />
                   <span>{it.label}</span>
                   <span className="v"><IntentBits s={s} e={e} it={it} /></span>
                 </div>
-                <div className="figure" style={{ animationDelay: `${0.25 + idx * 0.18}s` }}><Portrait kind={e.defId} squad={s.ctx.squad} size={big ? 300 : def.tier === 'minion' ? 170 : 260} bare /><i className="pedestal" /><i className="lock" aria-hidden><b /><b /><b /><b /></i></div>
+                <div className="figure" style={{ animationDelay: `${0.25 + idx * 0.18}s` }}><Portrait kind={e.defId} squad={s.ctx.squad} size={big ? 400 : def.tier === 'minion' ? 220 : 330} bare /><i className="pedestal" /><i className="lock" aria-hidden><b /><b /><b /><b /></i></div>
                 <div className="nm">{e.name}</div>
                 <div className="sub">{e.mimicked ? '모사됨 · 위력 감소' : def.tier === 'elite' ? '정예 복제체' : def.tier === 'boss' ? '최종 보스' : def.tier === 'midboss' ? '구역 보스' : '복제체'}</div>
                 <div className="hp"><i style={{ width: `${(e.hp / e.maxHp) * 100}%` }} /></div>
@@ -550,9 +550,10 @@ export function Combat({ initial, introEvents, onEnd, onTick, onRetreat, hud, on
         <div className="energy" data-fx="energy">{s.player.energy}/{s.player.maxEnergy}<small>행동 횟수</small></div>
         <div className="pile"><Icon name="deck" size={14} />{s.draw.length}<small>남은 덱</small></div>
         <div className="hand" data-fx="hand" data-tut="card">
-          {s.hand.map((c) => (
+          {s.hand.map((c, hi) => (
             <CardView
               key={c.uid}
+              style={{ ['--fi' as string]: hi - (s.hand.length - 1) / 2 }}
               card={c}
               cost={cardCost(s, c)}
               disabled={busy || !canPlay(s, c)}

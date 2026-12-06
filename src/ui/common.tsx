@@ -1,3 +1,4 @@
+import type React from 'react';
 import { useCallback, useState } from 'react';
 import { CARDS, CHAPTERS, depthLabel, ENEMIES, RELICS, SQUADS } from '../game/data';
 import { defOf, tierOf, TIER_NAMES } from '../game/engine';
@@ -5,6 +6,7 @@ import type { CardInst, RunState } from '../game/types';
 import { nodeById, STAGES } from '../game/run';
 import { Icon } from './Icons';
 import { Rich } from './Rich';
+import { CardInk } from './CardInk';
 
 const GLYPH: Record<string, JSX.Element> = {
   전술: <svg width="22" height="14" viewBox="0 0 22 14"><path d="M2 12 L20 2" stroke="currentColor" strokeWidth="2" /></svg>,
@@ -27,31 +29,37 @@ export function useClosing(onClose: () => void, ms = 260) {
   return [closing, close] as const;
 }
 
-export function CardView({ card, id, cost, disabled, selected, onClick, onHover, mini, eroPreview, dataFx }: {
+export function CardView({ card, id, cost, disabled, selected, onClick, onHover, mini, eroPreview, dataFx, style }: {
   card?: CardInst; id?: string; cost?: number; disabled?: boolean; selected?: boolean; onClick?: () => void;
-  onHover?: (on: boolean) => void; mini?: boolean; eroPreview?: number; dataFx?: string;
+  onHover?: (on: boolean) => void; mini?: boolean; eroPreview?: number; dataFx?: string; style?: React.CSSProperties;
 }) {
   const inst: CardInst = card ?? { uid: -1, id: id! };
   const d = defOf(inst);
   const src = inst.mimic ? `모사 · ${inst.mimic.fromName}` : d.source ? `출처 · ${srcName(d.source)}` : '';
   return (
     <button
-      className={`card c-${d.cat} ${inst.mimic ? 'mimiccard' : ''} ${selected ? 'sel' : ''} ${mini ? 'mini' : ''}`}
+      className={`card k-${d.cat} ${inst.mimic ? 'mimiccard' : ''} ${selected ? 'sel' : ''} ${mini ? 'mini' : ''}`}
       disabled={disabled}
       onClick={onClick}
       onMouseEnter={() => onHover?.(true)}
       onMouseLeave={() => onHover?.(false)}
       data-fx={dataFx}
+      style={style}
     >
-      <span className="cside">
+      <span className="chead">
         <span className={`cost ${d.unplayable ? 'none' : ''}`}>{d.unplayable ? '×' : cost ?? d.cost}</span>
-        <span className="cat">{inst.mimic ? 'MIMIC' : CAT_EN[d.cat] ?? d.cat}</span>
+        <span className="nm">{d.name}</span>
       </span>
-      {eroPreview ? <span className="ero">{eroPreview > 0 ? `+${eroPreview}%` : `${eroPreview}%`}</span> : null}
-      <span className="nm">{d.name}</span>
+      <span className="art">
+        <CardInk seed={inst.mimic ? `${d.id}:${inst.mimic.fromName}` : d.id} cat={d.cat} />
+        {eroPreview ? <span className="ero">{eroPreview > 0 ? `+${eroPreview}%` : `${eroPreview}%`}</span> : null}
+      </span>
       <span className="tx"><Rich text={d.text} /></span>
-      {src && <span className="src">{src}</span>}
-      <span className="glyph">{GLYPH[d.cat]}</span>
+      <span className="cfoot">
+        <span className="cat">{inst.mimic ? 'MIMIC' : CAT_EN[d.cat] ?? d.cat}</span>
+        {src && <span className="src">{src}</span>}
+        <span className="glyph">{GLYPH[d.cat]}</span>
+      </span>
     </button>
   );
 }

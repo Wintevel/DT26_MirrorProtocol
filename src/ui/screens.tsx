@@ -44,7 +44,7 @@ export function Hub({ meta, onStart, onTree, onCodex, onGuide, onTutorial, onRes
         <div className="hub-stage">
           <div className="hub-left">
             <div className="hub-emblem">
-              <Emblem size={260} className={hover ? 'dim' : ''} />
+              <Emblem size={340} className={hover ? 'dim' : ''} />
               <div className={`launch-diamond ${hover ? 'on' : ''} ${launching ? 'go' : ''}`}><span /></div>
             </div>
           </div>
@@ -413,12 +413,15 @@ export function MapView({ run, onEnter, onDeck, onRelics }: { run: RunState; onE
                   onMouseEnter={() => !isHidden && setSel(n.id)}
                 >
                   {isHidden ? (
-                    <><div className="ty"><span>미확인 구역</span><Icon name="unknown" size={15} /></div><b>[ ? 신호 미감지 ]</b></>
+                    <span className="hq" title="미확인 구역"><Icon name="unknown" size={14} /></span>
                   ) : (
                     <>
-                      <div className="ty"><span>{nodeKind(n)}</span><Icon name={n.type} size={15} /></div>
+                      <span className="nic"><Icon name={n.type} size={22} stroke={1.4} /></span>
+                      <div className="ntx">
+                      <div className="ty"><span>{nodeKind(n)}</span></div>
                       <b>{nodeTitle(n)}</b>
                       <div className="go">{isCur ? '현재 위치' : picked === n.id ? '선택됨' : isReach ? (reach.length > 1 ? '눌러서 검토' : '진입 가능 →') : past ? '돌파' : ''}</div>
+                      </div>
                     </>
                   )}
                 </div>
@@ -508,7 +511,8 @@ export function RewardView({ run, reward, meta, onDone }: { run: RunState; rewar
   const after = Math.min(100, run.erosion + erosionGain(8, run.depth));
   const hasAbs = reward.absorbOptions.length > 0;
   return (
-    <div className="screen" style={{ minHeight: 'auto', flex: 1 }}>
+    <div className="screen in-run depth-amb" data-depth={run.depth} style={{ minHeight: 'auto', flex: 1 }}>
+      <DepthScene depth={run.depth} className="dim" />
       <div className="center-wrap">
         <div className="big-title clear-rise">CLEAR</div>
         <div className="rw-body">
@@ -547,7 +551,8 @@ export function EventView({ eventId, run, onChoose, result, onContinue, needRemo
   const [chosen, setChosen] = useState<number | null>(null);
   const opt = chosen != null ? ev.options[chosen] : null;
   return (
-    <div className="screen evt-screen" style={{ minHeight: 'auto', flex: 1 }}>
+    <div className="screen in-run depth-amb evt-screen" data-depth={run.depth} style={{ minHeight: 'auto', flex: 1 }}>
+      <DepthScene depth={run.depth} className="dim" />
       <div className="center-wrap">
         <Emblem size={120} erosion={run.erosion} />
         <div className="panel" style={{ marginTop: 16 }}>
@@ -579,7 +584,8 @@ export function EventView({ eventId, run, onChoose, result, onContinue, needRemo
 export function RestView({ run, onRest }: { run: RunState; onRest: (opt: 'heal' | 'compose') => void }) {
   const heal = Math.round(run.maxHp * 0.3);
   return (
-    <div className="screen" style={{ minHeight: 'auto', flex: 1 }}>
+    <div className="screen in-run depth-amb" data-depth={run.depth} style={{ minHeight: 'auto', flex: 1 }}>
+      <DepthScene depth={run.depth} className="dim" />
       <div className="center-wrap">
         <Emblem size={140} erosion={run.erosion} />
         <div className="panel" style={{ marginTop: 16 }}>
@@ -603,7 +609,8 @@ export function ShopView({ run, meta, stock, onBuy, onService, onLeave }: {
   const [removing, setRemoving] = useState(false);
   const P = (b: number) => priceOf(b, meta);
   return (
-    <div className="screen" style={{ minHeight: 'auto', flex: 1 }}>
+    <div className="screen in-run depth-amb" data-depth={run.depth} style={{ minHeight: 'auto', flex: 1 }}>
+      <DepthScene depth={run.depth} className="dim" />
       <div className="center-wrap">
         <div className="panel">
           <div className="k">BLACK MARKET · 보유 각뿔 {run.kakpul}</div>

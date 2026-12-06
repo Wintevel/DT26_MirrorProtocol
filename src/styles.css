@@ -1721,6 +1721,124 @@ html, body { overflow: hidden; }
   .fp-line, .fp-fog, .fp-line .unit .figure::before, .combat.critical .fp-visor, .combat .fp-visor::after { animation: none !important; }
 }
 
+/* ══ 타입 시스템 v1 (UI 개편 1단계) ══
+   역할: 디스플레이(Anton, 큰 숫자·제목) / 본문(Plex Sans KR) / 수치·코드(Plex Mono, 라틴 전용)
+   규칙: 한글에는 자간을 주지 않는다 · 본문 최소 12px · 보조 글자도 검정 위 4.5:1 이상 */
+:root { --mute: #a3a39d; --dim: #74746f; --line: #2a2a28; --line2: #44443f; }
+
+/* 한글 라벨: 모노+넓은 자간 → 본문 글꼴, 자간 0 */
+.hub .sub, .sq-sec, .dp-debuff .k, .chapter-screen .ch-ko, .chapter-screen .ch-boss, .chapter-screen .ch-hint, .ch-ko, .ch-name, .ch-boss, .ch-hint, .node .ty, .depth-tag, .t-core,
+.map .colhead, .ch-where, .energy small, .pile small, .clone, .mimicico small, .pilebar, .erobar span,
+.hub-sub .btn, .sq-more, .node .go, .node.hidden b, .mapfoot .mono.mute {
+  font-family: var(--sans);
+  letter-spacing: 0;
+}
+.hub .sub { font-size: 14px; }
+.chapter-screen .ch-ko { letter-spacing: .08em; font-size: 22px; }
+.ch-name { letter-spacing: .02em; font-size: 15px; }
+.chapter-screen .ch-boss, .chapter-screen .ch-hint { font-size: 13px; }
+.chapter-screen .ch-hint { color: var(--mute); }
+.sq-sec, .dp-debuff .k { font-size: 12px; font-weight: 600; color: var(--mute); }
+.node .ty { font-size: 12px; }
+.node .go, .node.hidden b { font-size: 12px; }
+.map .colhead { font-family: var(--mono); letter-spacing: .12em; font-size: 12px; color: var(--mute); }
+.hub-sub .btn { font-size: 12.5px; }
+.sq-more { font-size: 12px; }
+.depth-tag, .ch-where { font-size: 12px; }
+
+/* 전투 하단 보조 표기 */
+.energy small, .pile small, .mimicico small, .clone, .pilebar, .erobar span { font-size: 12px; }
+.unit .sub, .info .sub { font-size: 12px; color: var(--mute); }
+
+/* 카드 본문은 읽히는 크기로 (카드 재디자인 전 임시 하한) */
+.card .tx { font-size: 12.5px; line-height: 1.5; }
+.card.mini .tx { font-size: 11.5px; }
+.card .cside .cat { font-size: 10px; }
+.card .ero { font-size: 10.5px; }
+
+/* ══ 맵 노드 v2 (UI 개편 4단계): 미확인 = 작은 마름모 표식, 확인 = 아이콘 칸 + 이름 ══ */
+.node:not(.hidden) { display: flex; align-items: center; gap: 10px; width: 176px; padding: 8px 10px 8px 8px; }
+.node .nic { flex: none; width: 42px; height: 42px; display: grid; place-items: center; border: 1px solid currentColor; color: var(--nc, var(--fg)); }
+.node.elite .nic, .node.boss .nic { color: var(--danger); }
+.node.event .nic { color: var(--evt); }
+.node .ntx { min-width: 0; }
+.node .ntx b { margin: 2px 0 1px; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.node .ntx .go:empty { display: none; }
+.node.reach:hover .nic, .node.picked .nic { color: inherit; }
+.node.hidden { width: 30px; height: 30px; padding: 0; display: grid; place-items: center; border: 1px solid var(--line2); background: var(--bg); transform: translate(-50%, -50%) rotate(45deg); }
+.node.hidden .hq { transform: rotate(-45deg); display: grid; color: var(--dim); }
+.node.past { opacity: .4; }
+.node.past .nic { border-style: dashed; }
+.map { height: clamp(470px, calc(100vh - 290px), 640px); }
+
+/* ══ 카드 v2 (UI 개편 2단계) ══
+   위: 비용 + 이름 / 가운데: 카드마다 다른 데칼코마니 잉크 얼룩 창 / 아래: 효과
+   분류는 몸통 반전 대신 잉크 창의 처리로 구분한다 */
+.card {
+  width: 148px; height: 212px; margin: 0 -8px;
+  padding: 0; gap: 0; display: flex; flex-direction: column;
+  background: #0d0d0c; border: 1px solid #d8d8d2; color: var(--fg);
+  box-shadow: 0 8px 22px rgba(0,0,0,.55);
+  transform-origin: 50% 100%;
+  transition: transform .18s cubic-bezier(.2,.8,.3,1.2), box-shadow .18s, opacity .2s;
+}
+.card .chead { display: flex; align-items: stretch; min-height: 34px; border-bottom: 1px solid var(--line2); }
+.card .chead .cost { position: static; flex: none; width: 30px; height: auto; display: grid; place-items: center; background: var(--fg); color: var(--bg); font-family: var(--display); font-size: 19px; }
+.card .chead .cost.none { background: transparent; color: var(--dim); border-right: 1px dashed var(--dim); }
+.card .chead .nm { align-self: center; padding: 5px 8px; min-height: 0; font-size: 14px; font-weight: 700; line-height: 1.2; }
+.card .art { position: relative; flex: none; height: 74px; overflow: hidden; background: #151513; border-bottom: 1px solid var(--line2); }
+.card .art .ink { position: absolute; inset: 0; width: 100%; height: 100%; }
+.card .art .cat { position: absolute; left: 6px; bottom: 4px; writing-mode: horizontal-tb; font-family: var(--mono); font-size: 9.5px; letter-spacing: .18em; color: var(--mute); }
+.card .art .glyph { position: absolute; right: 6px; bottom: 3px; left: auto; top: auto; height: auto; border: 0; opacity: .7; color: var(--mute); }
+.card .art .ero { position: absolute; top: 5px; right: 5px; bottom: auto; left: auto; padding: 1px 5px; background: #0d0d0c; color: var(--ero, #b48cff); border: 1px solid currentColor; font-family: var(--mono); font-size: 10.5px; }
+.card .tx { padding: 8px 9px 4px; font-size: 12.5px; line-height: 1.5; color: #d2d2cc; flex: 1; }
+.card .src { padding: 0 9px 7px; margin: 0; font-family: var(--mono); font-size: 9.5px; color: var(--mute); }
+.ink .ink-axis { stroke: none; }
+.ink .ink-blot { fill: var(--fg); }
+.ink .ink-hole { fill: #151513; }
+/* 거울: 창이 반전되고 접힌 축이 보인다 */
+.card.k-거울 .art { background: var(--fg); }
+.card.k-거울 .ink .ink-blot { fill: #0d0d0c; }
+.card.k-거울 .ink .ink-hole { fill: var(--fg); }
+.card.k-거울 .ink .ink-axis { stroke: #0d0d0c; stroke-width: .5; stroke-dasharray: 2 2; opacity: .5; }
+.card.k-거울 .art .cat, .card.k-거울 .art .glyph { color: #55554f; }
+.card.k-거울 .chead .cost { box-shadow: inset 0 0 0 2px #0d0d0c, inset 0 0 0 3px var(--fg); }
+/* 흡수: 적에게서 떼어 온 얼룩 — 회색 몸에 흰 윤곽 */
+.card.k-흡수 { border-style: double; border-width: 3px; }
+.card.k-흡수 .ink .ink-blot { fill: #3a3a37; stroke: var(--fg); stroke-width: .6; }
+.card.k-흡수 .ink .ink-hole { fill: var(--fg); }
+/* 상태: 점선 윤곽만 */
+.card.k-상태 { border-style: dashed; border-color: var(--dim); color: var(--mute); }
+.card.k-상태 .ink .ink-blot { fill: none; stroke: var(--dim); stroke-width: .6; stroke-dasharray: 1.5 1.5; }
+.card.k-상태 .ink .ink-hole { fill: none; }
+.card.mimiccard .art { outline: 1px dashed var(--fg); outline-offset: -4px; }
+/* 상호작용: 들어 올리고 살짝 기울인다 */
+.card:hover:not(:disabled) { transform: translateY(-26px) scale(1.12); z-index: 8; box-shadow: 0 22px 40px rgba(0,0,0,.85); }
+.card.sel { transform: translateY(-34px) scale(1.14); z-index: 9; outline: 2px solid var(--fg); outline-offset: 3px; }
+.card:disabled { opacity: .4; }
+.card:disabled .art { filter: grayscale(1) brightness(.6); }
+/* 작은 카드 (탐사 선택·덱 보기) */
+.card.mini { width: 116px; height: 168px; padding: 0; }
+.card.mini .chead { min-height: 28px; }
+.card.mini .chead .cost { width: 24px; font-size: 15px; }
+.card.mini .chead .nm { font-size: 12px; padding: 4px 6px; }
+.card.mini .art { height: 50px; }
+.card.mini .tx { padding: 6px 7px 3px; font-size: 11px; }
+.card.mini .src { padding: 0 7px 5px; }
+.card.mini:hover { transform: none; }
+/* 보상 카드: 크게 */
+.deal-card .card { width: 184px; height: 262px; }
+.deal-card .card .art { height: 96px; }
+.deal-card .card .chead .nm { font-size: 15.5px; }
+.deal-card .card .tx { font-size: 13.5px; }
+.deal-card .card:hover:not(:disabled) { transform: translateY(-12px) rotate(-1deg); }
+.card .cfoot { display: flex; align-items: center; gap: 6px; padding: 0 7px 6px 9px; min-height: 20px; }
+.card .cfoot .cat { position: static; writing-mode: horizontal-tb; font-family: var(--mono); font-size: 9.5px; letter-spacing: .18em; color: var(--mute); }
+.card .cfoot .src { flex: 1; padding: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 9.5px; }
+.card .cfoot .cat + .glyph { margin-left: auto; }
+.card .cfoot .glyph { position: static; display: flex; opacity: .6; color: var(--mute); }
+.card.mini .cfoot { padding: 0 6px 4px 7px; min-height: 16px; }
+.card.mini .cfoot .glyph { display: none; }
 /* ── 1인칭 행동 자세 (카드 선택 시 화면 아래에서 올라오는 팔·장비) ── */
 .action-pose { position: absolute; left: 50%; bottom: -40px; width: min(1000px, 100%); height: 340px; transform: translateX(-50%) translateY(100%); z-index: 3; pointer-events: none; transform-origin: 50% 100%; }
 .action-pose.peek { opacity: .7; }
@@ -1735,3 +1853,58 @@ html, body { overflow: hidden; }
 .combat .hand > .card.sel::after { border-color: var(--accent); color: var(--accent); }
 @media (prefers-reduced-motion: reduce) { .action-pose .pose-rings > * { animation: none; } }
 @media (max-width: 860px) { .action-pose { height: 220px; } }
+
+/* ══ 전투 v2 (UI 개편 3단계): 적은 크고 가깝게, 의도는 크게, 패는 손에 든 부채꼴 ══ */
+.fp-line { top: 70px; bottom: 70px; }
+.fp-line .unit { width: 340px; }
+.fp-line .unit.boss { width: 430px; }
+.fp-line .unit.minion { width: 240px; }
+.fp-line .unit .figure { height: 340px; }
+.fp-line .unit.boss .figure { height: 400px; }
+.fp-line .unit.minion .figure { height: 220px; }
+.fp-line .pedestal { width: 280px; height: 40px; }
+.fp-line .unit.boss .pedestal { width: 380px; height: 48px; }
+.fp-line .unit .nm { font-size: 17px; }
+.fp-line .unit .hp { height: 8px; margin: 10px 40px 0; }
+.fp-line .unit .nums { font-size: 13px; margin: 5px 40px 0; }
+.fp-line .unit .blk { font-size: 16px; min-width: 34px; height: 34px; }
+.fp-line .intent { top: -22px; font-size: 16px; font-weight: 700; padding: 9px 18px; gap: 8px; letter-spacing: 0; box-shadow: 0 8px 24px rgba(0,0,0,.6); }
+.fp-line .intent .v { font-family: var(--display); font-size: 24px; line-height: 1; }
+.fp-line .intent.atk { background: rgba(40,6,4,.92); }
+@keyframes intentThrob { 0%,100% { transform: translateX(-50%) scale(1); } 50% { transform: translateX(-50%) scale(1.06); } }
+.fp-line .intent.atk:not(.hide) { animation: intentThrob 1.4s ease-in-out infinite; }
+/* 하단 dock은 바닥 판 대신 어둠 그라데이션, 패가 화면 안으로 올라온다 */
+.combat .dock { position: relative; z-index: 6; margin-top: -86px; border-top: 0; background: linear-gradient(180deg, transparent 0, rgba(5,5,5,.82) 42%, rgba(5,5,5,.96) 100%); padding-top: 0; }
+.combat .hand { min-height: 230px; padding-top: 0; }
+.combat .hand > .card { rotate: calc(var(--fi, 0) * 3.2deg); translate: 0 calc(var(--fi, 0) * var(--fi, 0) * 3px); transition: transform .18s cubic-bezier(.2,.8,.3,1.2), rotate .18s, translate .18s, box-shadow .18s, opacity .2s; }
+.combat .hand > .card:hover:not(:disabled), .combat .hand > .card.sel { rotate: 0deg; translate: 0 0; }
+.combat .hand { padding-bottom: 14px; }
+.combat .fp-self { bottom: 100px; }
+.float.dmgnum { font-size: 60px; }
+.float.dmgnum.big { font-size: 86px; }
+
+/* ══ 화면 규칙 (UI 개편 5단계) ══
+   런 밖(허브·심도·탐사·우위·도감) = 격자 / 런 안(맵·전투·보상·사건·정비·상점) = 심도 장면 */
+.screen.in-run { position: relative; }
+/* 보상: 카드가 주인공 */
+.deal-card .card { width: 214px; height: 304px; }
+.deal-card .card .art { height: 118px; }
+.deal-card .card .chead { min-height: 42px; }
+.deal-card .card .chead .cost { width: 36px; font-size: 23px; }
+.deal-card .card .chead .nm { font-size: 17px; }
+.deal-card .card .tx { font-size: 14px; padding: 12px 12px 6px; }
+/* 허브: 엠블럼과 메뉴를 화면 크기에 맞게 키운다 */
+.hub-emblem { width: 340px; height: 340px; }
+.hub-stage { gap: 88px; }
+.hub-right { width: 400px; gap: 22px; }
+.hub h1 { font-size: 46px; letter-spacing: .08em; }
+.hub .menu .btn { padding: 18px 22px; font-size: 17px; }
+.hub .right { font-family: var(--sans); font-size: 12.5px; }
+/* 심도: 내용 덩어리를 세로 가운데로 */
+.screen > .wrap.depth-layout { margin-top: auto; margin-bottom: auto; padding-bottom: 40px; }
+/* 탐사 선택: 카드 줄을 세로 가운데로 */
+.screen > .wrap:has(> .squad-row) { margin-top: auto; margin-bottom: auto; padding-bottom: 40px; }
+.hub h1 { font-size: 38px; letter-spacing: .06em; white-space: nowrap; }
+.card.mini { height: 180px; }
+.card.mini .art { height: 42px; }
+.card.mini .tx { font-size: 11px; line-height: 1.4; }
