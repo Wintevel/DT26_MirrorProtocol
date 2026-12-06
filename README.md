@@ -1,4 +1,4 @@
-# 거울 프로토콜 (Mirror Protocol)
+# Decalcomanie (데칼코마니)
 
 26 DT 아이디어톤 출품작 프로토타입. 키워드 **도플갱어**.
 

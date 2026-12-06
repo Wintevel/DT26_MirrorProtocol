@@ -146,7 +146,7 @@ export const BASE_DECK = ['cut', 'cut', 'cut', 'cut', 'guard', 'guard', 'guard',
 export interface DepthDef { lv: number; name: string; mult: number; frag: number; rule: string; tag?: string; debuff?: string; /** 작전 시작 침식(%) */ startEro?: number }
 export const DEPTHS: DepthDef[] = [
   { lv: -1, name: '훈련 관측', mult: 0.75, frag: 0.5, tag: '초보 전용', rule: '처음 접속하는 요원을 위한 얕은 층. 적 체력과 공격력이 낮고, 모든 침식 증가량이 절반이다.' },
-  { lv: 0, name: '표준 관측', mult: 1, frag: 1, rule: '기본 규칙. 거울 프로토콜의 모사와 침식을 익힌다.' },
+  { lv: 0, name: '표준 관측', mult: 1, frag: 1, rule: '기본 규칙. 데칼코마니의 모사와 침식을 익힌다.' },
   { lv: 1, name: '왜곡 반사', mult: 1.2, frag: 1.25, startEro: 10, debuff: '일반 적 반향', rule: '일반 적도 3턴마다 당신의 마지막 카드를 반향한다.' },
   { lv: 2, name: '거울 역행', mult: 1.38, frag: 1.5, startEro: 20, debuff: '반향 2회', rule: '반향이 카드를 두 번 따라 쓴다.' },
   { lv: 3, name: '자아 침식', mult: 1.58, frag: 1.75, startEro: 30, debuff: '침식 증가 ×1.5', rule: '모든 침식 증가량 ×1.5.' },

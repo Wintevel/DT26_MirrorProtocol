@@ -38,7 +38,7 @@ export function Hub({ meta, onStart, onTree, onCodex, onGuide, onTutorial, onRes
   };
   return (
     <div className={`screen hub ph-${phase} ${launching ? 'launching' : ''}`}>
-      <div className="vtitle">MIRROR <span>PROTOCOL</span></div>
+      <div className="vtitle">DECAL<span>COMANIE</span></div>
       <div className="center">
         <div className="hub-stage">
           <div className="hub-left">
@@ -49,8 +49,8 @@ export function Hub({ meta, onStart, onTree, onCodex, onGuide, onTutorial, onRes
           </div>
           <div className="hub-right">
             <div className="hub-in" style={{ ['--k' as string]: 0 }}>
-              <h1>거울 프로토콜</h1>
-              <div className="sub">DOPPELGANGER PROTOCOL · 침묵 회랑 침투 작전</div>
+              <h1>DECALCOMANIE</h1>
+              <div className="sub">데칼코마니 · 침묵 회랑 침투 작전</div>
             </div>
             <div className="frag hub-in" style={{ ['--k' as string]: 1 }}><Icon name="fragment" size={16} /> 보유 기억 파편<b className="frag-c">{meta.fragments}</b></div>
             <div className="menu">
