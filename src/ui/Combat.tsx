@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { CARDS, depthDef, depthLabel, ENEMIES } from '../game/data';
+import { CARDS, depthDef, depthLabel, ENEMIES, MIMIC_DEF } from '../game/data';
 import {
   canMimic, canPlay, cardCost, cardErosionPreview, defOf, displayIntent, endTurn, enemyHitValue, mimic, mimicCost,
   mimicPreview, needsTarget, playCard, summarize, tierBounds, tierOf, TIER_NAMES,
@@ -10,8 +10,10 @@ import { Icon } from './Icons';
 import { Portrait } from './Portraits';
 import { Emblem } from './Emblem';
 import { DepthScene } from './DepthScene';
+import { ActionPose } from './ActionPose';
+import type { CardDef } from '../game/types';
 import { Rich } from './Rich';
-import { flash, fly, floatText, guard, lunge, pulse, shake, slash, sleep, statusFx } from './fx';
+import { crack, flash, fly, floatText, guard, knock, lunge, pulse, shake, shot, slash, sleep, statusFx } from './fx';
 import { playSound, setMusic } from './audio';
 
 function playFx(events: FxEvent[], s: CombatState) {
@@ -25,18 +27,32 @@ function playFx(events: FxEvent[], s: CombatState) {
           const cue = e.amt <= 0 ? 'guard' : e.to === 'player' ? 'hurt' : e.amt >= 10 ? 'heavy' : 'hit';
           playSound(cue, hitStack++ * .065);
         }
-        if (e.amt > 0) {
-          slash(e.to, e.amt >= 10, e.to === 'player');
-          floatText(e.to, `-${e.amt}`, `dmgnum ${e.to === 'player' ? 'red' : ''} ${e.amt >= 10 ? 'big' : ''}`);
-          shake(e.to, e.amt >= 10);
-          if (e.to === 'player') flash('hurt');
-          else if (e.amt >= 10) flash('hit');
+        if (e.to === 'player') {
+          if (e.amt > 0) {
+            slash('pov', e.amt >= 10, true);
+            floatText('player', `-${e.amt}`, `dmgnum red ${e.amt >= 10 ? 'big' : ''}`);
+            crack(e.amt >= 10);
+            flash('hurt');
+          }
+          if (e.blocked > 0) floatText('player', `차폐 −${e.blocked}`, 'small blk', 26);
+        } else if (e.amt > 0 || e.blocked > 0) {
+          // 1인칭: 내 손에서 빛줄기가 날아가 꽂힌 뒤 착탄
+          const to = e.to, amt = e.amt, blocked = e.blocked, big = amt >= 10, delay = Math.max(0, hitStack - 1) * 90;
+          setTimeout(() => shot(to, big), delay);
+          setTimeout(() => {
+            if (amt > 0) {
+              slash(to, big, false);
+              floatText(to, `-${amt}`, `dmgnum ${big ? 'big' : ''}`);
+              knock(to, big);
+              if (big) flash('hit');
+            } else guard(to);
+            if (blocked > 0) floatText(to, `차폐 −${blocked}`, 'small blk', 26);
+          }, delay + 120);
         }
-        if (e.blocked > 0) floatText(e.to, `차폐 −${e.blocked}`, 'small blk', 26);
         break;
       case 'block':
         if (!blockStack) {
-          guard(e.to);
+          guard(e.to === 'player' ? 'pov' : e.to);
           playSound('guard');
         }
         floatText(e.to, `+${e.amt} 차폐`, 'small blk', -20 - blockStack * 22);
@@ -170,6 +186,13 @@ export function Combat({ initial, introEvents, onEnd, onTick, onRetreat, hud, on
   const [hover, setHover] = useState<number | null>(null);
   const [hoverMimic, setHoverMimic] = useState(false);
   const [actor, setActor] = useState<string | null>(null);
+  const [strike, setStrike] = useState<{ def: CardDef; k: number } | null>(null);
+  const strikeT = useRef<ReturnType<typeof setTimeout>>();
+  const doStrike = (def: CardDef) => {
+    setStrike({ def, k: Date.now() });
+    clearTimeout(strikeT.current);
+    strikeT.current = setTimeout(() => setStrike(null), 620);
+  };
   const ended = useRef(false);
   const mounted = useRef(false);
   useEffect(() => {
@@ -243,6 +266,7 @@ export function Combat({ initial, introEvents, onEnd, onTick, onRetreat, hud, on
     }
     const tgt = s.enemies.find((e) => e.hp > 0);
     playSound('card');
+    doStrike(defOf(c));
     apply(playCard(s, uid, tgt ? tgt.uid : null));
     setSel(null);
   };
@@ -251,16 +275,37 @@ export function Combat({ initial, introEvents, onEnd, onTick, onRetreat, hud, on
     if (busy || e.hp <= 0) return;
     if (mimicMode) {
       if (!canMimic(s, e)) return;
+      doStrike(MIMIC_DEF);
       apply(mimic(s, e.uid));
       setMimicMode(false);
       return;
     }
     if (sel != null) {
+      const c = s.hand.find((h) => h.uid === sel);
+      if (c) doStrike(defOf(c));
       playSound('card');
       apply(playCard(s, sel, e.uid));
       setSel(null);
     }
   };
+
+  // 숫자 키 1~9: 패의 n번째 카드를 고른다 (같은 키를 다시 누르면 선택 해제)
+  useEffect(() => {
+    const k = (ev: KeyboardEvent) => {
+      if (paused || ev.repeat || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+      if (document.querySelector('.modal.drawer, .modal .box, .deckview')) return;
+      const t = ev.target as HTMLElement | null;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
+      const n = Number(ev.key);
+      if (!Number.isInteger(n) || n < 1 || n > 9) return;
+      const c = s.hand[n - 1];
+      if (!c) return;
+      ev.preventDefault();
+      clickCard(c.uid);
+    };
+    window.addEventListener('keydown', k);
+    return () => window.removeEventListener('keydown', k);
+  });
 
   const doEnd = async () => {
     if (busy) return;
@@ -323,9 +368,18 @@ export function Combat({ initial, introEvents, onEnd, onTick, onRetreat, hud, on
   });
 
   return (
-    <div className="combat" data-tutstep={tutStep?.id} data-depth={s.ctx.depth} data-kind={s.kind}>
+    <div
+      className={`combat ${s.player.hp <= s.player.maxHp * 0.3 ? 'critical' : ''} ${intro ? 'entering' : ''}`}
+      data-tutstep={tutStep?.id} data-depth={s.ctx.depth} data-kind={s.kind} data-tier={tier}
+      onMouseMove={(ev) => {
+        // 1인칭 시차: 마우스 쪽으로 고개를 살짝 돌린 것처럼 층마다 다르게 움직인다
+        const el = ev.currentTarget;
+        el.style.setProperty('--mx', ((ev.clientX / window.innerWidth) * 2 - 1).toFixed(3));
+        el.style.setProperty('--my', ((ev.clientY / window.innerHeight) * 2 - 1).toFixed(3));
+      }}
+    >
       <DepthScene depth={s.ctx.depth} />
-      <div className="field">
+      <div className="field fp">
         <div className="depth-tag">DEPTH {depthLabel(s.ctx.depth)} · {depthDef(s.ctx.depth).name}</div>
         <div className="turnno">T{String(s.turn).padStart(2, '0')}</div>
         <div className="chud">
@@ -355,62 +409,26 @@ export function Combat({ initial, introEvents, onEnd, onTick, onRetreat, hud, on
         )}
         {isBoss && <div className="archlbl">{s.archLabel ?? '스캔: 이번 런의 당신'} · {s.scanned.map((id) => CARDS[id]?.name).join(' / ')}</div>}
 
-        <div className="side me">
-          <div className="clones">
-            {[0, 1].map((i) => {
-              const c = s.clones[i];
-              if (!c) return <div className="clone empty" key={`e${i}`}>분신 슬롯<b>—</b></div>;
-              return (
-                <div className="clone" key={c.uid} data-fx={`c${c.uid}`}>
-                  분신 · 내구 {c.dur}
-                  <b>{c.imprint ? `각인: ${defOf(c.imprint).name}` : s.imprintNext ? '각인 대기…' : '각인 없음'}</b>
-                </div>
-              );
-            })}
-          </div>
-          <div className="unit player" data-fx="player">
-            {s.player.block > 0 && <span className="blk">{s.player.block}</span>}
-            <div className="figure"><Portrait kind={s.ctx.squad} size={170} bare /><i className="pedestal" /></div>
-            <div className="nm">본체</div>
-            <div className="sub">상태: {TIER_NAMES[tier]}</div>
-            <div className="hp"><i style={{ width: `${(s.player.hp / s.player.maxHp) * 100}%` }} /></div>
-            <div className="nums"><span>HP</span><span>{s.player.hp}/{s.player.maxHp}</span></div>
-            <div className="buffs">
-              {s.player.str > 0 && <span>강화 {s.player.str}</span>}
-              {s.player.weak > 0 && <span>약화 {s.player.weak}</span>}
-              {s.player.vuln > 0 && <span>취약 {s.player.vuln}</span>}
-              {s.player.reflect && <span>반사</span>}
-              {s.player.anchor && <span>닻</span>}
-            </div>
-          </div>
-        </div>
+        {/* 1인칭 시점: 나는 화면 밖(카메라)에 있고, 적이 정면 바닥 위에 선다 */}
+        <div className="fp-floor" aria-hidden><i /></div>
+        <div className="fp-fog" aria-hidden />
+        <div className="fp-visor" aria-hidden><i /><i /><i /><i /></div>
+        <div className="fp-pov" data-fx="pov" aria-hidden />
 
-        <div className="axis">
-          <span className="lbl">MIRROR AXIS</span>
-          <div data-fx="emblem" style={{ position: 'relative', zIndex: 1, background: 'var(--bg)', borderRadius: '50%' }}>
-            {allDone ? (
-              <button className="sunend" onClick={doEnd} title="턴 종료" data-tut="end">
-                <i className="sun-wave-c" /><i className="sun-wave-c w2" />
-                <Emblem size={120} erosion={s.erosion} className="turn-ready" />
-                <span>턴 종료</span>
-              </button>
-            ) : (
-              <Emblem size={120} erosion={s.erosion} />
-            )}
-          </div>
-        </div>
-
-        <div className="side">
-          {s.enemies.map((e) => {
+        <div className="fp-line" data-n={s.enemies.length}>
+          {s.enemies.map((e, idx) => {
             const it = displayIntent(s, e);
             const atk = !!it.dmg;
             const targetable = sel != null && e.hp > 0;
             const mimicable = mimicMode && canMimic(s, e);
             const def = ENEMIES[e.defId];
+            const big = def.tier === 'boss' || def.tier === 'midboss';
+            // 둘 이상이면 번갈아 한 걸음 뒤에 세워 깊이를 준다
+            const back = s.enemies.length > 1 && idx % 2 === 1 && !big;
             return (
               <div
                 key={e.uid}
-                className={`unit enemy ${def.tier === 'boss' || def.tier === 'midboss' ? 'boss' : ''} ${targetable ? 'target' : ''} ${mimicable ? 'mimicsel' : ''} ${e.hp <= 0 ? 'dead' : ''} ${actor === `e${e.uid}` ? 'acting' : ''}`}
+                className={`unit enemy ${big ? 'boss' : ''} ${def.tier === 'minion' ? 'minion' : ''} ${back ? 'back' : ''} ${targetable ? 'target' : ''} ${mimicable ? 'mimicsel' : ''} ${e.hp <= 0 ? 'dead' : ''} ${actor === `e${e.uid}` ? 'acting' : ''}`}
                 data-fx={`e${e.uid}`}
                 onClick={() => clickEnemy(e)}
               >
@@ -420,7 +438,7 @@ export function Combat({ initial, introEvents, onEnd, onTick, onRetreat, hud, on
                   <span>{it.label}</span>
                   <span className="v"><IntentBits s={s} e={e} it={it} /></span>
                 </div>
-                <div className="figure"><Portrait kind={e.defId} squad={s.ctx.squad} size={def.tier === 'boss' || def.tier === 'midboss' ? 210 : def.tier === 'minion' ? 120 : 170} bare /><i className="pedestal" /></div>
+                <div className="figure" style={{ animationDelay: `${0.25 + idx * 0.18}s` }}><Portrait kind={e.defId} squad={s.ctx.squad} size={big ? 300 : def.tier === 'minion' ? 170 : 260} bare /><i className="pedestal" /><i className="lock" aria-hidden><b /><b /><b /><b /></i></div>
                 <div className="nm">{e.name}</div>
                 <div className="sub">{e.mimicked ? '모사됨 · 위력 감소' : def.tier === 'elite' ? '정예 복제체' : def.tier === 'boss' ? '최종 보스' : def.tier === 'midboss' ? '구역 보스' : '복제체'}</div>
                 <div className="hp"><i style={{ width: `${(e.hp / e.maxHp) * 100}%` }} /></div>
@@ -433,6 +451,58 @@ export function Combat({ initial, introEvents, onEnd, onTick, onRetreat, hud, on
               </div>
             );
           })}
+        </div>
+
+        {(() => {
+          // 행동 자세: 낼 때 > 고른 카드 > 모사 대기 > 마우스를 올린 카드(살짝)
+          if (strike) return <ActionPose key={strike.k} def={strike.def} mode="strike" />;
+          if (busy) return null;
+          if (selCard) return <ActionPose def={defOf(selCard)} mode="ready" />;
+          if (mimicMode) return <ActionPose def={MIMIC_DEF} mode="ready" />;
+          if (hoverCard && canPlay(s, hoverCard)) return <ActionPose def={defOf(hoverCard)} mode="peek" />;
+          return null;
+        })()}
+
+        <div className="fp-self">
+          <div className="unit player" data-fx="player">
+            {s.player.block > 0 && <span className="blk">{s.player.block}</span>}
+            <div className="core" data-fx="emblem">
+              {allDone ? (
+                <button className="sunend" onClick={doEnd} title="턴 종료" data-tut="end">
+                  <i className="sun-wave-c" /><i className="sun-wave-c w2" />
+                  <Emblem size={72} erosion={s.erosion} className="turn-ready" />
+                  <span>턴 종료</span>
+                </button>
+              ) : (
+                <Emblem size={72} erosion={s.erosion} />
+              )}
+            </div>
+            <div className="info">
+              <div className="nm">본체 <small>POV</small></div>
+              <div className="sub">상태: {TIER_NAMES[tier]}</div>
+              <div className="hp"><i style={{ width: `${(s.player.hp / s.player.maxHp) * 100}%` }} /></div>
+              <div className="nums"><span>HP</span><span>{s.player.hp}/{s.player.maxHp}</span></div>
+              <div className="buffs">
+                {s.player.str > 0 && <span>강화 {s.player.str}</span>}
+                {s.player.weak > 0 && <span>약화 {s.player.weak}</span>}
+                {s.player.vuln > 0 && <span>취약 {s.player.vuln}</span>}
+                {s.player.reflect && <span>반사</span>}
+                {s.player.anchor && <span>닻</span>}
+              </div>
+            </div>
+          </div>
+          <div className="clones">
+            {[0, 1].map((i) => {
+              const c = s.clones[i];
+              if (!c) return <div className="clone empty" key={`e${i}`}>분신 슬롯<b>—</b></div>;
+              return (
+                <div className="clone" key={c.uid} data-fx={`c${c.uid}`}>
+                  분신 · 내구 {c.dur}
+                  <b>{c.imprint ? `각인: ${defOf(c.imprint).name}` : s.imprintNext ? '각인 대기…' : '각인 없음'}</b>
+                </div>
+              );
+            })}
+          </div>
         </div>
 
         {intro && (
