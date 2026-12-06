@@ -26,7 +26,7 @@ function playFx(events: FxEvent[], s: CombatState) {
           playSound(cue, hitStack++ * .065);
         }
         if (e.amt > 0) {
-          slash(e.to, e.amt >= 10, e.to === 'player');
+          slash(e.to === 'player' ? 'pov' : e.to, e.amt >= 10, e.to === 'player');
           floatText(e.to, `-${e.amt}`, `dmgnum ${e.to === 'player' ? 'red' : ''} ${e.amt >= 10 ? 'big' : ''}`);
           shake(e.to, e.amt >= 10);
           if (e.to === 'player') flash('hurt');
@@ -36,7 +36,7 @@ function playFx(events: FxEvent[], s: CombatState) {
         break;
       case 'block':
         if (!blockStack) {
-          guard(e.to);
+          guard(e.to === 'player' ? 'pov' : e.to);
           playSound('guard');
         }
         floatText(e.to, `+${e.amt} 차폐`, 'small blk', -20 - blockStack * 22);
@@ -325,7 +325,7 @@ export function Combat({ initial, introEvents, onEnd, onTick, onRetreat, hud, on
   return (
     <div className="combat" data-tutstep={tutStep?.id} data-depth={s.ctx.depth} data-kind={s.kind}>
       <DepthScene depth={s.ctx.depth} />
-      <div className="field">
+      <div className="field fp">
         <div className="depth-tag">DEPTH {depthLabel(s.ctx.depth)} · {depthDef(s.ctx.depth).name}</div>
         <div className="turnno">T{String(s.turn).padStart(2, '0')}</div>
         <div className="chud">
@@ -355,62 +355,25 @@ export function Combat({ initial, introEvents, onEnd, onTick, onRetreat, hud, on
         )}
         {isBoss && <div className="archlbl">{s.archLabel ?? '스캔: 이번 런의 당신'} · {s.scanned.map((id) => CARDS[id]?.name).join(' / ')}</div>}
 
-        <div className="side me">
-          <div className="clones">
-            {[0, 1].map((i) => {
-              const c = s.clones[i];
-              if (!c) return <div className="clone empty" key={`e${i}`}>분신 슬롯<b>—</b></div>;
-              return (
-                <div className="clone" key={c.uid} data-fx={`c${c.uid}`}>
-                  분신 · 내구 {c.dur}
-                  <b>{c.imprint ? `각인: ${defOf(c.imprint).name}` : s.imprintNext ? '각인 대기…' : '각인 없음'}</b>
-                </div>
-              );
-            })}
-          </div>
-          <div className="unit player" data-fx="player">
-            {s.player.block > 0 && <span className="blk">{s.player.block}</span>}
-            <div className="figure"><Portrait kind={s.ctx.squad} size={170} bare /><i className="pedestal" /></div>
-            <div className="nm">본체</div>
-            <div className="sub">상태: {TIER_NAMES[tier]}</div>
-            <div className="hp"><i style={{ width: `${(s.player.hp / s.player.maxHp) * 100}%` }} /></div>
-            <div className="nums"><span>HP</span><span>{s.player.hp}/{s.player.maxHp}</span></div>
-            <div className="buffs">
-              {s.player.str > 0 && <span>강화 {s.player.str}</span>}
-              {s.player.weak > 0 && <span>약화 {s.player.weak}</span>}
-              {s.player.vuln > 0 && <span>취약 {s.player.vuln}</span>}
-              {s.player.reflect && <span>반사</span>}
-              {s.player.anchor && <span>닻</span>}
-            </div>
-          </div>
-        </div>
+        {/* 1인칭 시점: 나는 화면 밖(카메라)에 있고, 적이 정면 바닥 위에 선다 */}
+        <div className="fp-floor" aria-hidden><i /></div>
+        <div className="fp-visor" aria-hidden><i /><i /><i /><i /></div>
+        <div className="fp-pov" data-fx="pov" aria-hidden />
 
-        <div className="axis">
-          <span className="lbl">MIRROR AXIS</span>
-          <div data-fx="emblem" style={{ position: 'relative', zIndex: 1, background: 'var(--bg)', borderRadius: '50%' }}>
-            {allDone ? (
-              <button className="sunend" onClick={doEnd} title="턴 종료" data-tut="end">
-                <i className="sun-wave-c" /><i className="sun-wave-c w2" />
-                <Emblem size={120} erosion={s.erosion} className="turn-ready" />
-                <span>턴 종료</span>
-              </button>
-            ) : (
-              <Emblem size={120} erosion={s.erosion} />
-            )}
-          </div>
-        </div>
-
-        <div className="side">
-          {s.enemies.map((e) => {
+        <div className="fp-line" data-n={s.enemies.length}>
+          {s.enemies.map((e, idx) => {
             const it = displayIntent(s, e);
             const atk = !!it.dmg;
             const targetable = sel != null && e.hp > 0;
             const mimicable = mimicMode && canMimic(s, e);
             const def = ENEMIES[e.defId];
+            const big = def.tier === 'boss' || def.tier === 'midboss';
+            // 둘 이상이면 번갈아 한 걸음 뒤에 세워 깊이를 준다
+            const back = s.enemies.length > 1 && idx % 2 === 1 && !big;
             return (
               <div
                 key={e.uid}
-                className={`unit enemy ${def.tier === 'boss' || def.tier === 'midboss' ? 'boss' : ''} ${targetable ? 'target' : ''} ${mimicable ? 'mimicsel' : ''} ${e.hp <= 0 ? 'dead' : ''} ${actor === `e${e.uid}` ? 'acting' : ''}`}
+                className={`unit enemy ${big ? 'boss' : ''} ${def.tier === 'minion' ? 'minion' : ''} ${back ? 'back' : ''} ${targetable ? 'target' : ''} ${mimicable ? 'mimicsel' : ''} ${e.hp <= 0 ? 'dead' : ''} ${actor === `e${e.uid}` ? 'acting' : ''}`}
                 data-fx={`e${e.uid}`}
                 onClick={() => clickEnemy(e)}
               >
@@ -420,7 +383,7 @@ export function Combat({ initial, introEvents, onEnd, onTick, onRetreat, hud, on
                   <span>{it.label}</span>
                   <span className="v"><IntentBits s={s} e={e} it={it} /></span>
                 </div>
-                <div className="figure"><Portrait kind={e.defId} squad={s.ctx.squad} size={def.tier === 'boss' || def.tier === 'midboss' ? 210 : def.tier === 'minion' ? 120 : 170} bare /><i className="pedestal" /></div>
+                <div className="figure"><Portrait kind={e.defId} squad={s.ctx.squad} size={big ? 300 : def.tier === 'minion' ? 170 : 260} bare /><i className="pedestal" /></div>
                 <div className="nm">{e.name}</div>
                 <div className="sub">{e.mimicked ? '모사됨 · 위력 감소' : def.tier === 'elite' ? '정예 복제체' : def.tier === 'boss' ? '최종 보스' : def.tier === 'midboss' ? '구역 보스' : '복제체'}</div>
                 <div className="hp"><i style={{ width: `${(e.hp / e.maxHp) * 100}%` }} /></div>
@@ -433,6 +396,48 @@ export function Combat({ initial, introEvents, onEnd, onTick, onRetreat, hud, on
               </div>
             );
           })}
+        </div>
+
+        <div className="fp-self">
+          <div className="unit player" data-fx="player">
+            {s.player.block > 0 && <span className="blk">{s.player.block}</span>}
+            <div className="core" data-fx="emblem">
+              {allDone ? (
+                <button className="sunend" onClick={doEnd} title="턴 종료" data-tut="end">
+                  <i className="sun-wave-c" /><i className="sun-wave-c w2" />
+                  <Emblem size={72} erosion={s.erosion} className="turn-ready" />
+                  <span>턴 종료</span>
+                </button>
+              ) : (
+                <Emblem size={72} erosion={s.erosion} />
+              )}
+            </div>
+            <div className="info">
+              <div className="nm">본체 <small>POV</small></div>
+              <div className="sub">상태: {TIER_NAMES[tier]}</div>
+              <div className="hp"><i style={{ width: `${(s.player.hp / s.player.maxHp) * 100}%` }} /></div>
+              <div className="nums"><span>HP</span><span>{s.player.hp}/{s.player.maxHp}</span></div>
+              <div className="buffs">
+                {s.player.str > 0 && <span>강화 {s.player.str}</span>}
+                {s.player.weak > 0 && <span>약화 {s.player.weak}</span>}
+                {s.player.vuln > 0 && <span>취약 {s.player.vuln}</span>}
+                {s.player.reflect && <span>반사</span>}
+                {s.player.anchor && <span>닻</span>}
+              </div>
+            </div>
+          </div>
+          <div className="clones">
+            {[0, 1].map((i) => {
+              const c = s.clones[i];
+              if (!c) return <div className="clone empty" key={`e${i}`}>분신 슬롯<b>—</b></div>;
+              return (
+                <div className="clone" key={c.uid} data-fx={`c${c.uid}`}>
+                  분신 · 내구 {c.dur}
+                  <b>{c.imprint ? `각인: ${defOf(c.imprint).name}` : s.imprintNext ? '각인 대기…' : '각인 없음'}</b>
+                </div>
+              );
+            })}
+          </div>
         </div>
 
         {intro && (

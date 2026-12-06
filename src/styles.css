@@ -1565,3 +1565,79 @@ p, li, .storytext, .tx, small { text-wrap: pretty; }
 html, body { overflow: hidden; }
 * { scrollbar-width: none; -ms-overflow-style: none; }
 *::-webkit-scrollbar { display: none; width: 0; height: 0; }
+
+/* ── 1인칭 전투 시점 (POV) ─────────────────────────────
+   본체는 카메라. 적은 정면 바닥 위에 서서 화면 쪽을 본다. */
+.combat .field.fp { display: block; padding: 0; min-height: 460px; overflow: hidden; perspective: 900px; }
+.fp-floor { position: absolute; left: -60%; right: -60%; bottom: 0; height: 58%; z-index: 0; pointer-events: none; perspective: 340px; perspective-origin: 50% 0; }
+.fp-floor i { position: absolute; inset: 0; transform-origin: 50% 100%; transform: rotateX(72deg);
+  background-image: linear-gradient(rgba(242,242,238,.13) 1px, transparent 1px), linear-gradient(90deg, rgba(242,242,238,.13) 1px, transparent 1px);
+  background-size: 72px 72px; background-position: center top;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 45%); mask-image: linear-gradient(180deg, transparent 0%, #000 45%);
+  animation: fpFloor 7s linear infinite; }
+@keyframes fpFloor { to { background-position: center 72px; } }
+
+/* 시야 프레임: 네 모서리 꺾쇠 + 중앙 조준선 + 가장자리 어둠 */
+.fp-visor { position: absolute; inset: 0; z-index: 4; pointer-events: none; box-shadow: inset 0 0 140px 30px rgba(0,0,0,.85); }
+.fp-visor i { position: absolute; width: 34px; height: 34px; border: 0 solid rgba(242,242,238,.5); }
+.fp-visor i:nth-child(1) { left: 18px; top: 78px; border-left-width: 1px; border-top-width: 1px; }
+.fp-visor i:nth-child(2) { right: 18px; top: 78px; border-right-width: 1px; border-top-width: 1px; }
+.fp-visor i:nth-child(3) { left: 18px; bottom: 14px; border-left-width: 1px; border-bottom-width: 1px; }
+.fp-visor i:nth-child(4) { right: 18px; bottom: 14px; border-right-width: 1px; border-bottom-width: 1px; }
+.combat[data-kind="boss"] .fp-visor i, .combat[data-kind="elite"] .fp-visor i, .combat[data-kind="midboss"] .fp-visor i { border-color: rgba(255,74,58,.55); }
+.fp-pov { position: absolute; left: 8%; right: 8%; top: 16%; bottom: 6%; pointer-events: none; z-index: 0; }
+
+/* 적 대열: 정면 중앙 */
+.fp-line { position: absolute; left: 0; right: 0; top: 96px; bottom: 124px; z-index: 2; display: flex; align-items: flex-end; justify-content: center; gap: clamp(16px, 4vw, 64px); }
+.fp-line .unit { width: 270px; }
+.fp-line .unit.boss { width: 330px; }
+.fp-line .unit.minion { width: 190px; }
+.fp-line .unit .figure { height: 270px; }
+.fp-line .unit.boss .figure { height: 310px; }
+.fp-line .unit.minion .figure { height: 170px; }
+.fp-line .pedestal { width: 220px; height: 34px; }
+.fp-line .unit.boss .pedestal { width: 300px; height: 42px; }
+.fp-line .unit.minion .pedestal { width: 150px; }
+.fp-line .unit.back { scale: .84; translate: 0 -54px; filter: brightness(.82); }
+.fp-line .unit.back:hover { filter: none; }
+.fp-line .unit .hp { margin: 8px 34px 0; }
+.fp-line .unit .nums { margin: 4px 34px 0; }
+.fp-line .unit .blk { left: 30px; top: 34px; }
+.fp-line .intent { top: -8px; font-size: 13px; padding: 5px 12px; z-index: 3; }
+.fp-line .unit .figure { margin-top: 34px; }
+
+/* 본체: 화면 왼쪽 아래 시점 계기판 */
+.fp-self { position: absolute; left: 30px; bottom: 18px; z-index: 5; display: flex; align-items: flex-end; gap: 12px; }
+.fp-self .unit.player { width: auto; display: flex; align-items: center; gap: 14px; text-align: left; padding: 8px 16px 8px 8px; border: 1px solid rgba(242,242,238,.18); background: rgba(5,5,5,.72); backdrop-filter: blur(4px); }
+.fp-self .core { position: relative; width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 50% 38%, #3a3a37 0%, #151514 42%, #030303 72%); box-shadow: 0 0 0 1px rgba(242,242,238,.12), 0 10px 30px rgba(0,0,0,.7); }
+.fp-self .sunend { width: 72px; height: 72px; }
+.fp-self .sunend span { display: none; }
+.fp-self .sunend .sun-wave-c { width: 54px; height: 54px; margin: -27px 0 0 -27px; }
+.fp-self .info { width: 170px; }
+.fp-self .nm small { font-family: var(--mono); font-size: 9px; letter-spacing: .25em; color: var(--accent); margin-left: 6px; font-weight: 400; }
+.fp-self .unit .hp { margin: 6px 0 0; }
+.fp-self .unit .nums { margin: 4px 0 0; }
+.fp-self .unit .buffs { justify-content: flex-start; min-height: 0; margin-top: 6px; }
+.fp-self .unit .blk { left: -10px; top: -10px; }
+.fp-self .clones { flex-direction: column; gap: 6px; min-height: 0; }
+.fp-self .clone { width: 112px; padding: 5px 8px; font-size: 10px; background: rgba(5,5,5,.6); }
+.fp-self .clone b { font-size: 11px; margin-top: 2px; }
+.combat .field.fp .hint { bottom: 20px; z-index: 6; }
+
+@media (max-width: 1100px) {
+  .fp-line .unit { width: 200px; } .fp-line .unit .figure { height: 190px; } .fp-line .pedestal { width: 180px; }
+  .fp-line .unit.boss { width: 260px; } .fp-line .unit.boss .figure { height: 240px; }
+  .fp-line .unit .figure .portrait { width: 190px; height: 190px; }
+  .fp-line .unit.boss .figure .portrait { width: 240px; height: 240px; }
+}
+@media (max-width: 860px) {
+  .combat .field.fp { min-height: 560px; }
+  .fp-line { bottom: 150px; gap: 8px; }
+  .fp-line .unit, .fp-line .unit.minion { width: 46vw; max-width: 200px; }
+  .fp-line .unit .figure { height: 150px; } .fp-line .unit .figure .portrait { width: 150px; height: 150px; }
+  .fp-line .unit.boss .figure .portrait { width: 200px; height: 200px; }
+  .fp-self { left: 12px; right: 12px; bottom: 14px; }
+  .fp-self .clones { display: none; }
+  .fp-visor i:nth-child(1), .fp-visor i:nth-child(2) { top: 64px; }
+}
+@media (prefers-reduced-motion: reduce) { .fp-floor i { animation: none; } }

@@ -195,11 +195,11 @@ export function flash(kind: 'hurt' | 'hit') {
   );
 }
 
-/** 적이 행동할 때 본체 쪽(왼쪽)으로 한 번 달려들었다 돌아온다 */
+/** 적이 행동할 때 화면(나) 쪽으로 한 번 달려들었다 돌아온다 */
 export function lunge(key: string) {
   const el = document.querySelector(`[data-fx="${key}"]`) as HTMLElement | null;
   el?.animate(
-    [{ transform: 'translateX(0) scale(1)' }, { transform: 'translateX(14px) scale(.97)', offset: 0.3 }, { transform: 'translateX(-46px) scale(1.06)', offset: 0.55 }, { transform: 'translateX(0) scale(1)' }],
+    [{ transform: 'translateY(0) scale(1)' }, { transform: 'translateY(-10px) scale(.96)', offset: 0.3 }, { transform: 'translateY(34px) scale(1.2)', offset: 0.55 }, { transform: 'translateY(0) scale(1)' }],
     { duration: 520, easing: 'cubic-bezier(.4,0,.2,1)' },
   );
 }
