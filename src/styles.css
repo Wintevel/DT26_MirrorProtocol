@@ -647,6 +647,12 @@ button:disabled { cursor: not-allowed; }
 .sq-face .code { font-family: var(--mono); font-size: 11px; color: var(--mute); letter-spacing: .14em; align-self: flex-start; }
 .sq-pt { width: 154px; height: 154px; display: grid; place-items: center; transition: transform .3s; }
 .sq-face:hover .sq-pt { transform: scale(1.04); }
+.sq-emblem { overflow: visible; color: var(--fg); --sq-bg: var(--panel); }
+.sq-emblem .se-spin { transform-origin: 100px 100px; transition: transform 1.2s cubic-bezier(.3,0,.2,1); }
+.sq-face:hover .se-spin, .sq.open .se-spin { transform: rotate(45deg); }
+.sq-emblem .se-wave { transform-origin: 100px 100px; }
+.sq-face:hover .se-wave, .sq.open .se-wave { animation: se-wave 1.6s ease-in-out infinite; }
+@keyframes se-wave { 50% { transform: scaleX(1.06); opacity: .7; } }
 .sq-face h4 { margin: 4px 0 0; font-size: 21px; }
 .sq-face p { margin: 0; font-size: 12.5px; line-height: 1.55; color: var(--mute); min-height: 58px; }
 .sq-more { margin-top: auto; font-family: var(--mono); font-size: 11px; color: var(--mute); display: inline-flex; align-items: center; gap: 6px; }
