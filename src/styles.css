@@ -1755,3 +1755,18 @@ html, body { overflow: hidden; }
 .card.mini .tx { font-size: 11.5px; }
 .card .cside .cat { font-size: 10px; }
 .card .ero { font-size: 10.5px; }
+
+/* ══ 맵 노드 v2 (UI 개편 4단계): 미확인 = 작은 마름모 표식, 확인 = 아이콘 칸 + 이름 ══ */
+.node:not(.hidden) { display: flex; align-items: center; gap: 10px; width: 176px; padding: 8px 10px 8px 8px; }
+.node .nic { flex: none; width: 42px; height: 42px; display: grid; place-items: center; border: 1px solid currentColor; color: var(--nc, var(--fg)); }
+.node.elite .nic, .node.boss .nic { color: var(--danger); }
+.node.event .nic { color: var(--evt); }
+.node .ntx { min-width: 0; }
+.node .ntx b { margin: 2px 0 1px; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.node .ntx .go:empty { display: none; }
+.node.reach:hover .nic, .node.picked .nic { color: inherit; }
+.node.hidden { width: 30px; height: 30px; padding: 0; display: grid; place-items: center; border: 1px solid var(--line2); background: var(--bg); transform: translate(-50%, -50%) rotate(45deg); }
+.node.hidden .hq { transform: rotate(-45deg); display: grid; color: var(--dim); }
+.node.past { opacity: .4; }
+.node.past .nic { border-style: dashed; }
+.map { height: clamp(470px, calc(100vh - 290px), 640px); }

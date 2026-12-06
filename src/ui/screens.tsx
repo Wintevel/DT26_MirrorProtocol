@@ -413,12 +413,15 @@ export function MapView({ run, onEnter, onDeck, onRelics }: { run: RunState; onE
                   onMouseEnter={() => !isHidden && setSel(n.id)}
                 >
                   {isHidden ? (
-                    <><div className="ty"><span>미확인 구역</span><Icon name="unknown" size={15} /></div><b>[ ? 신호 미감지 ]</b></>
+                    <span className="hq" title="미확인 구역"><Icon name="unknown" size={14} /></span>
                   ) : (
                     <>
-                      <div className="ty"><span>{nodeKind(n)}</span><Icon name={n.type} size={15} /></div>
+                      <span className="nic"><Icon name={n.type} size={22} stroke={1.4} /></span>
+                      <div className="ntx">
+                      <div className="ty"><span>{nodeKind(n)}</span></div>
                       <b>{nodeTitle(n)}</b>
                       <div className="go">{isCur ? '현재 위치' : picked === n.id ? '선택됨' : isReach ? (reach.length > 1 ? '눌러서 검토' : '진입 가능 →') : past ? '돌파' : ''}</div>
+                      </div>
                     </>
                   )}
                 </div>
