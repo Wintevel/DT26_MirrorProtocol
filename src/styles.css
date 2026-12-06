@@ -1853,3 +1853,30 @@ html, body { overflow: hidden; }
 .combat .hand > .card.sel::after { border-color: var(--accent); color: var(--accent); }
 @media (prefers-reduced-motion: reduce) { .action-pose .pose-rings > * { animation: none; } }
 @media (max-width: 860px) { .action-pose { height: 220px; } }
+
+/* ══ 전투 v2 (UI 개편 3단계): 적은 크고 가깝게, 의도는 크게, 패는 손에 든 부채꼴 ══ */
+.fp-line { top: 70px; bottom: 70px; }
+.fp-line .unit { width: 340px; }
+.fp-line .unit.boss { width: 430px; }
+.fp-line .unit.minion { width: 240px; }
+.fp-line .unit .figure { height: 340px; }
+.fp-line .unit.boss .figure { height: 400px; }
+.fp-line .unit.minion .figure { height: 220px; }
+.fp-line .pedestal { width: 280px; height: 40px; }
+.fp-line .unit.boss .pedestal { width: 380px; height: 48px; }
+.fp-line .unit .nm { font-size: 17px; }
+.fp-line .unit .hp { height: 8px; margin: 10px 40px 0; }
+.fp-line .unit .nums { font-size: 13px; margin: 5px 40px 0; }
+.fp-line .unit .blk { font-size: 16px; min-width: 34px; height: 34px; }
+.fp-line .intent { top: -22px; font-size: 16px; font-weight: 700; padding: 9px 18px; gap: 8px; letter-spacing: 0; box-shadow: 0 8px 24px rgba(0,0,0,.6); }
+.fp-line .intent .v { font-family: var(--display); font-size: 24px; line-height: 1; }
+.fp-line .intent.atk { background: rgba(40,6,4,.92); }
+@keyframes intentThrob { 0%,100% { transform: translateX(-50%) scale(1); } 50% { transform: translateX(-50%) scale(1.06); } }
+.fp-line .intent.atk:not(.hide) { animation: intentThrob 1.4s ease-in-out infinite; }
+/* 하단 dock은 바닥 판 대신 어둠 그라데이션, 패가 화면 안으로 올라온다 */
+.combat .dock { position: relative; z-index: 6; margin-top: -86px; border-top: 0; background: linear-gradient(180deg, transparent 0, rgba(5,5,5,.82) 42%, rgba(5,5,5,.96) 100%); padding-top: 0; }
+.combat .hand { min-height: 230px; padding-top: 0; }
+.combat .hand > .card { rotate: calc(var(--fi, 0) * 3.2deg); translate: 0 calc(var(--fi, 0) * var(--fi, 0) * 3px); transition: transform .18s cubic-bezier(.2,.8,.3,1.2), rotate .18s, translate .18s, box-shadow .18s, opacity .2s; }
+.combat .hand > .card:hover:not(:disabled), .combat .hand > .card.sel { rotate: 0deg; translate: 0 0; }
+.combat .hand { padding-bottom: 14px; }
+.combat .fp-self { bottom: 100px; }

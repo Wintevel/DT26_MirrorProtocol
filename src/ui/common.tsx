@@ -1,3 +1,4 @@
+import type React from 'react';
 import { useCallback, useState } from 'react';
 import { CARDS, CHAPTERS, depthLabel, ENEMIES, RELICS, SQUADS } from '../game/data';
 import { defOf, tierOf, TIER_NAMES } from '../game/engine';
@@ -28,9 +29,9 @@ export function useClosing(onClose: () => void, ms = 260) {
   return [closing, close] as const;
 }
 
-export function CardView({ card, id, cost, disabled, selected, onClick, onHover, mini, eroPreview, dataFx }: {
+export function CardView({ card, id, cost, disabled, selected, onClick, onHover, mini, eroPreview, dataFx, style }: {
   card?: CardInst; id?: string; cost?: number; disabled?: boolean; selected?: boolean; onClick?: () => void;
-  onHover?: (on: boolean) => void; mini?: boolean; eroPreview?: number; dataFx?: string;
+  onHover?: (on: boolean) => void; mini?: boolean; eroPreview?: number; dataFx?: string; style?: React.CSSProperties;
 }) {
   const inst: CardInst = card ?? { uid: -1, id: id! };
   const d = defOf(inst);
@@ -43,6 +44,7 @@ export function CardView({ card, id, cost, disabled, selected, onClick, onHover,
       onMouseEnter={() => onHover?.(true)}
       onMouseLeave={() => onHover?.(false)}
       data-fx={dataFx}
+      style={style}
     >
       <span className="chead">
         <span className={`cost ${d.unplayable ? 'none' : ''}`}>{d.unplayable ? '×' : cost ?? d.cost}</span>
