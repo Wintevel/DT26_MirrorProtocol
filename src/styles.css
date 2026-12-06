@@ -1770,3 +1770,72 @@ html, body { overflow: hidden; }
 .node.past { opacity: .4; }
 .node.past .nic { border-style: dashed; }
 .map { height: clamp(470px, calc(100vh - 290px), 640px); }
+
+/* ══ 카드 v2 (UI 개편 2단계) ══
+   위: 비용 + 이름 / 가운데: 카드마다 다른 데칼코마니 잉크 얼룩 창 / 아래: 효과
+   분류는 몸통 반전 대신 잉크 창의 처리로 구분한다 */
+.card {
+  width: 148px; height: 212px; margin: 0 -8px;
+  padding: 0; gap: 0; display: flex; flex-direction: column;
+  background: #0d0d0c; border: 1px solid #d8d8d2; color: var(--fg);
+  box-shadow: 0 8px 22px rgba(0,0,0,.55);
+  transform-origin: 50% 100%;
+  transition: transform .18s cubic-bezier(.2,.8,.3,1.2), box-shadow .18s, opacity .2s;
+}
+.card .chead { display: flex; align-items: stretch; min-height: 34px; border-bottom: 1px solid var(--line2); }
+.card .chead .cost { position: static; flex: none; width: 30px; height: auto; display: grid; place-items: center; background: var(--fg); color: var(--bg); font-family: var(--display); font-size: 19px; }
+.card .chead .cost.none { background: transparent; color: var(--dim); border-right: 1px dashed var(--dim); }
+.card .chead .nm { align-self: center; padding: 5px 8px; min-height: 0; font-size: 14px; font-weight: 700; line-height: 1.2; }
+.card .art { position: relative; flex: none; height: 74px; overflow: hidden; background: #151513; border-bottom: 1px solid var(--line2); }
+.card .art .ink { position: absolute; inset: 0; width: 100%; height: 100%; }
+.card .art .cat { position: absolute; left: 6px; bottom: 4px; writing-mode: horizontal-tb; font-family: var(--mono); font-size: 9.5px; letter-spacing: .18em; color: var(--mute); }
+.card .art .glyph { position: absolute; right: 6px; bottom: 3px; left: auto; top: auto; height: auto; border: 0; opacity: .7; color: var(--mute); }
+.card .art .ero { position: absolute; top: 5px; right: 5px; bottom: auto; left: auto; padding: 1px 5px; background: #0d0d0c; color: var(--ero, #b48cff); border: 1px solid currentColor; font-family: var(--mono); font-size: 10.5px; }
+.card .tx { padding: 8px 9px 4px; font-size: 12.5px; line-height: 1.5; color: #d2d2cc; flex: 1; }
+.card .src { padding: 0 9px 7px; margin: 0; font-family: var(--mono); font-size: 9.5px; color: var(--mute); }
+.ink .ink-axis { stroke: none; }
+.ink .ink-blot { fill: var(--fg); }
+.ink .ink-hole { fill: #151513; }
+/* 거울: 창이 반전되고 접힌 축이 보인다 */
+.card.k-거울 .art { background: var(--fg); }
+.card.k-거울 .ink .ink-blot { fill: #0d0d0c; }
+.card.k-거울 .ink .ink-hole { fill: var(--fg); }
+.card.k-거울 .ink .ink-axis { stroke: #0d0d0c; stroke-width: .5; stroke-dasharray: 2 2; opacity: .5; }
+.card.k-거울 .art .cat, .card.k-거울 .art .glyph { color: #55554f; }
+.card.k-거울 .chead .cost { box-shadow: inset 0 0 0 2px #0d0d0c, inset 0 0 0 3px var(--fg); }
+/* 흡수: 적에게서 떼어 온 얼룩 — 회색 몸에 흰 윤곽 */
+.card.k-흡수 { border-style: double; border-width: 3px; }
+.card.k-흡수 .ink .ink-blot { fill: #3a3a37; stroke: var(--fg); stroke-width: .6; }
+.card.k-흡수 .ink .ink-hole { fill: var(--fg); }
+/* 상태: 점선 윤곽만 */
+.card.k-상태 { border-style: dashed; border-color: var(--dim); color: var(--mute); }
+.card.k-상태 .ink .ink-blot { fill: none; stroke: var(--dim); stroke-width: .6; stroke-dasharray: 1.5 1.5; }
+.card.k-상태 .ink .ink-hole { fill: none; }
+.card.mimiccard .art { outline: 1px dashed var(--fg); outline-offset: -4px; }
+/* 상호작용: 들어 올리고 살짝 기울인다 */
+.card:hover:not(:disabled) { transform: translateY(-26px) scale(1.12); z-index: 8; box-shadow: 0 22px 40px rgba(0,0,0,.85); }
+.card.sel { transform: translateY(-34px) scale(1.14); z-index: 9; outline: 2px solid var(--fg); outline-offset: 3px; }
+.card:disabled { opacity: .4; }
+.card:disabled .art { filter: grayscale(1) brightness(.6); }
+/* 작은 카드 (탐사 선택·덱 보기) */
+.card.mini { width: 116px; height: 168px; padding: 0; }
+.card.mini .chead { min-height: 28px; }
+.card.mini .chead .cost { width: 24px; font-size: 15px; }
+.card.mini .chead .nm { font-size: 12px; padding: 4px 6px; }
+.card.mini .art { height: 50px; }
+.card.mini .tx { padding: 6px 7px 3px; font-size: 11px; }
+.card.mini .src { padding: 0 7px 5px; }
+.card.mini:hover { transform: none; }
+/* 보상 카드: 크게 */
+.deal-card .card { width: 184px; height: 262px; }
+.deal-card .card .art { height: 96px; }
+.deal-card .card .chead .nm { font-size: 15.5px; }
+.deal-card .card .tx { font-size: 13.5px; }
+.deal-card .card:hover:not(:disabled) { transform: translateY(-12px) rotate(-1deg); }
+.card .cfoot { display: flex; align-items: center; gap: 6px; padding: 0 7px 6px 9px; min-height: 20px; }
+.card .cfoot .cat { position: static; writing-mode: horizontal-tb; font-family: var(--mono); font-size: 9.5px; letter-spacing: .18em; color: var(--mute); }
+.card .cfoot .src { flex: 1; padding: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 9.5px; }
+.card .cfoot .cat + .glyph { margin-left: auto; }
+.card .cfoot .glyph { position: static; display: flex; opacity: .6; color: var(--mute); }
+.card.mini .cfoot { padding: 0 6px 4px 7px; min-height: 16px; }
+.card.mini .cfoot .glyph { display: none; }
