@@ -498,6 +498,14 @@ button:disabled { cursor: not-allowed; }
 .pt-f2 { animation-delay: -1s; } .pt-f3 { animation-delay: -2s; }
 @keyframes ptF { 0% { opacity: 1; } 33% { opacity: .15; } 66% { opacity: .5; } }
 .pt-spin { animation: spin 12s linear infinite; }
+/* 적 하우스 스타일: 감지핵 맥동, 오인쇄 윤곽 흔들림, 바이저 훑기 */
+.ea-pulse { animation: eaPulse 2.4s ease-in-out infinite; }
+@keyframes eaPulse { 50% { opacity: .45; } }
+.ea-misprint { animation: eaMis 3.6s steps(1) infinite; }
+@keyframes eaMis { 0%, 100% { transform: translate(0, 0); } 70% { transform: translate(-1.5px, 1px); } 74% { transform: translate(1px, -.5px); } }
+.ea-sweep { animation: eaSweep 3.2s ease-in-out infinite alternate; }
+@keyframes eaSweep { 0% { transform: translateX(-13px); } 100% { transform: translateX(13px); } }
+@media (prefers-reduced-motion: reduce) { .ea-pulse, .ea-misprint, .ea-sweep { animation: none; } }
 .pt-spin-slow { animation: spin 24s linear infinite; }
 
 /* 의도 아이콘 */

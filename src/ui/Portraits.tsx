@@ -1,6 +1,7 @@
 // 캐릭터·적 프로필: 좌우 대칭 문장(紋章)형 선화. 흑백 + 빗금, 위험 신호만 붉게.
 // 중간 보스는 천을 뒤집어쓴 내 탐사, 최종 보스 아크는 얼굴 없는 관측자.
 import { useId, type ReactNode } from 'react';
+import { NEW_ENEMY_ART, EnemyDefs } from './EnemyArt';
 
 const FG = 'var(--fg)';
 const BG = 'var(--bg)';
@@ -305,17 +306,19 @@ const ENEMY_CODE: Record<string, string> = {
   patrol: 'CL-PTR', mimicer: 'CL-MIM', watcher: 'CL-WTC', devourer: 'CL-DVR', phantom: 'EL-PHM', shard: 'RS-SHD', ark: 'BOSS ARK', veiled: 'BOSS VEIL',
 };
 
-export function Portrait({ kind, squad = 'scout', size = 96, bare = false }: { kind: string; squad?: string; size?: number; bare?: boolean }) {
+export function Portrait({ kind, squad = 'scout', size = 96, bare = false, legacy = false }: { kind: string; squad?: string; size?: number; bare?: boolean; legacy?: boolean }) {
   const d = 'pt' + useId().replace(/[^a-zA-Z0-9]/g, '');
   const h = `url(#${d}-h)`;
   let body: JSX.Element;
-  if (kind === 'ark') body = <Ark squad={squad} h={h} d={d} />;
+  if (!legacy && NEW_ENEMY_ART[kind]) { const A = NEW_ENEMY_ART[kind]; body = <A d={d} />; }
+  else if (kind === 'ark') body = <Ark squad={squad} h={h} d={d} />;
   else if (kind === 'veiled') body = <Veiled squad={squad} h={h} d={d} />;
   else if (SQUAD_ART[kind]) { const A = SQUAD_ART[kind]; body = <A h={h} d={d} />; }
   else { const A = ENEMY_ART[kind] ?? Mimicer; body = <A h={h} d={d} />; }
   return (
     <svg className="portrait" width={size} height={size} viewBox="0 0 120 120" aria-hidden>
       <defs>
+        <EnemyDefs d={d} />
         <pattern id={`${d}-h`} width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
           <rect width="3" height="3" fill={BG} />
           <path d="M0 0 V3" stroke={FG} strokeWidth="1" opacity=".55" />
